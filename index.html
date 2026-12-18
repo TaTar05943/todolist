@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Task & Issue Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for smooth UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="check-square" class="w-5 h-5"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Daily Tracker</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">จัดการงานประจำวัน & ติดตามปัญหา (Zero-DB)</p>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="copyDailySummary()" title="คัดลอกสรุปรายงานประจำวัน"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition border border-emerald-200">
+                    <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">คัดลอกสรุปวัน</span>
+                </button>
+                <button onclick="exportData()" title="สำรองข้อมูลเป็นไฟล์ JSON"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Export</span>
+                </button>
+                <label title="นำเข้าข้อมูลจากไฟล์ JSON"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Import</span>
+                    <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importData(event)">
+                </label>
+                <button onclick="openTaskModal()"
+                    class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>เพิ่มงาน</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+        <!-- Date Bar & Quick Rollover -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-3">
+                <button onclick="changeDate(-1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition" title="วันก่อนหน้า">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                    <input type="date" id="selectedDate" onchange="renderApp()"
+                        class="text-sm sm:text-base font-semibold text-slate-800 bg-transparent border-none focus:outline-none cursor-pointer">
+                </div>
+                <button onclick="changeDate(1)" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition" title="วันถัดไป">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+                <button onclick="goToToday()" class="text-xs px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 font-medium hover:bg-brand-100 transition">
+                    วันนี้
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="rolloverPendingTasks()" class="inline-flex items-center gap-1.5 text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition font-medium">
+                    <i data-lucide="corner-down-right" class="w-4 h-4"></i>
+                    ดึงงานค้างจากวันก่อนหน้า
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">งานทั้งหมด</p>
+                    <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="list-todo" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">เสร็จสมบูรณ์</p>
+                    <p id="statDone" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">ติดปัญหา (Blocked)</p>
+                    <p id="statBlocked" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-medium text-slate-500">ความคืบหน้ารวม</p>
+                    <span id="statProgressText" class="text-sm font-bold text-brand-600">0%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2.5 mt-3 overflow-hidden">
+                    <div id="statProgressBar" class="bg-brand-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View Tabs & Filters -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl self-start flex-wrap">
+                <button id="tabTasks" onclick="switchTab('tasks')"
+                    class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition bg-white text-slate-900 shadow-sm inline-flex items-center gap-1.5">
+                    <i data-lucide="list" class="w-4 h-4"></i>
+                    <span>รายการ (List)</span>
+                </button>
+                <button id="tabKanban" onclick="switchTab('kanban')"
+                    class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5">
+                    <i data-lucide="kanban" class="w-4 h-4"></i>
+                    <span>บอร์ด (Kanban)</span>
+                </button>
+                <button id="tabIssues" onclick="switchTab('issues')"
+                    class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    <span>ติดตามปัญหา</span>
+                    <span id="openIssuesBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- Filter Dropdowns (visible on tasks tab) -->
+            <div id="taskFilters" class="flex flex-wrap items-center gap-2">
+                <select id="filterStatus" onchange="renderApp()"
+                    class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="all">ทุกสถานะ</option>
+                    <option value="todo">รอดำเนินการ (To Do)</option>
+                    <option value="doing">กำลังทำ (In Progress)</option>
+                    <option value="blocked">ติดปัญหา (Blocked)</option>
+                    <option value="done">เสร็จแล้ว (Done)</option>
+                </select>
+                <select id="filterPriority" onchange="renderApp()"
+                    class="text-xs sm:text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="all">ทุกระดับความสำคัญ</option>
+                    <option value="high">ด่วนมาก (High)</option>
+                    <option value="medium">ปานกลาง (Medium)</option>
+                    <option value="low">ทั่วไป (Low)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- TAB 1: Tasks List View -->
+        <section id="viewTasks" class="space-y-3">
+            <!-- Task cards injected via JS -->
+        </section>
+
+        <!-- TAB 2: Kanban Board View -->
+        <section id="viewKanban" class="hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+                <!-- Column: To Do -->
+                <div class="bg-slate-100/80 rounded-2xl p-3 border border-slate-200 min-h-[280px]"
+                    ondragover="allowDrop(event)" ondrop="handleDrop(event, 'todo')">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                            รอดำเนินการ
+                        </h3>
+                        <span id="kbCountTodo" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0</span>
+                    </div>
+                    <div id="kbColTodo" class="space-y-2.5 min-h-[200px]"></div>
+                </div>
+
+                <!-- Column: In Progress -->
+                <div class="bg-blue-50/50 rounded-2xl p-3 border border-blue-200/70 min-h-[280px]"
+                    ondragover="allowDrop(event)" ondrop="handleDrop(event, 'doing')">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-sm font-bold text-blue-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                            กำลังทำ
+                        </h3>
+                        <span id="kbCountDoing" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">0</span>
+                    </div>
+                    <div id="kbColDoing" class="space-y-2.5 min-h-[200px]"></div>
+                </div>
+
+                <!-- Column: Blocked / Issue -->
+                <div class="bg-rose-50/50 rounded-2xl p-3 border border-rose-200/70 min-h-[280px]"
+                    ondragover="allowDrop(event)" ondrop="handleDrop(event, 'blocked')">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-sm font-bold text-rose-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            ติดปัญหา
+                        </h3>
+                        <span id="kbCountBlocked" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">0</span>
+                    </div>
+                    <div id="kbColBlocked" class="space-y-2.5 min-h-[200px]"></div>
+                </div>
+
+                <!-- Column: Done -->
+                <div class="bg-emerald-50/50 rounded-2xl p-3 border border-emerald-200/70 min-h-[280px]"
+                    ondragover="allowDrop(event)" ondrop="handleDrop(event, 'done')">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h3 class="text-sm font-bold text-emerald-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            เสร็จแล้ว
+                        </h3>
+                        <span id="kbCountDone" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0</span>
+                    </div>
+                    <div id="kbColDone" class="space-y-2.5 min-h-[200px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Issue & Blocker Log View -->
+        <section id="viewIssues" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="font-semibold text-slate-900">รายการปัญหาที่เกิดขึ้นทั้งหมด</h2>
+                        <p class="text-xs text-slate-500">เชื่อมโยงอัตโนมัติกับงานประจำวัน (ปิดปัญหาแล้วงานจะกลับเป็นกำลังทำ)</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[640px]">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold">
+                            <tr>
+                                <th class="px-4 py-3">สถานะ</th>
+                                <th class="px-4 py-3">ปัญหา / สาเหตุ</th>
+                                <th class="px-4 py-3">งานที่เกี่ยวข้อง</th>
+                                <th class="px-4 py-3">แนวทางแก้ไข (Action Plan)</th>
+                                <th class="px-4 py-3">วันที่บันทึก</th>
+                                <th class="px-4 py-3 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="issuesTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Issue rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-slate-400">
+        ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติลงใน Browser ของเครื่องนี้ (LocalStorage) — แนะนำให้กด Export JSON เพื่อสำรองข้อมูลเป็นระยะ
+    </footer>
+
+    <!-- Modal: Add / Edit Task -->
+    <div id="taskModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-in">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="taskModalTitle" class="font-bold text-slate-900">เพิ่มงานใหม่</h3>
+                <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="taskForm" onsubmit="saveTask(event)" class="p-5 space-y-4">
+                <input type="hidden" id="taskId">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ชื่องาน <span class="text-rose-500">*</span></label>
+                    <input type="text" id="taskTitle" required placeholder="เช่น สรุปรายงานยอดขายประจำสัปดาห์"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">รายละเอียดเพิ่มเติม</label>
+                    <textarea id="taskDesc" rows="2" placeholder="ระบุรายละเอียดหรือสิ่งที่ต้องตรวจสอบ..."
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">วันที่</label>
+                        <input type="date" id="taskDate" required
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ความสำคัญ</label>
+                        <select id="taskPriority"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="high">ด่วนมาก (High)</option>
+                            <option value="medium" selected>ปานกลาง (Medium)</option>
+                            <option value="low">ทั่วไป (Low)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">สถานะ</label>
+                        <select id="taskStatus"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="todo">รอดำเนินการ</option>
+                            <option value="doing">กำลังทำ</option>
+                            <option value="blocked">ติดปัญหา</option>
+                            <option value="done">เสร็จแล้ว</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">หมวดหมู่ (ไม่บังคับ)</label>
+                        <input type="text" id="taskCategory" placeholder="เช่น ประสานงาน, เอกสาร, IT"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">ความคืบหน้า: <span id="taskProgressLabel" class="font-bold text-brand-600">0%</span></label>
+                        <input type="range" id="taskProgress" min="0" max="100" step="5" value="0"
+                            oninput="document.getElementById('taskProgressLabel').innerText = this.value + '%'"
+                            class="w-full mt-2">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition shadow-sm">บันทึกงาน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Report Issue for Task -->
+    <div id="issueModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/60">
+                <div class="flex items-center gap-2 text-rose-700">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    <h3 class="font-bold">แจ้งปัญหา / อุปสรรคของงาน</h3>
+                </div>
+                <button onclick="closeIssueModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="issueForm" onsubmit="saveIssue(event)" class="p-5 space-y-4">
+                <input type="hidden" id="issueTaskId">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <span class="text-slate-500">งานที่เกี่ยวข้อง:</span>
+                    <p id="issueTaskName" class="font-semibold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ปัญหาที่พบ <span class="text-rose-500">*</span></label>
+                    <input type="text" id="issueTitle" required placeholder="เช่น รอข้อมูลยืนยันจากลูกค้า, ระบบขัดข้อง"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">แนวทางแก้ไข / สิ่งที่ต้องติดตาม (Action Plan)</label>
+                    <textarea id="issueAction" rows="2" placeholder="เช่น โทรติดตามช่วงบ่าย 2 โมง, แจ้งทีม IT ตรวจสอบ"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">ระดับความรุนแรง</label>
+                    <select id="issueSeverity"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <option value="critical">วิกฤต (ทำต่อไม่ได้)</option>
+                        <option value="normal" selected>ปกติ (ติดตามแก้ไขได้)</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeIssueModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition shadow-sm">บันทึกปัญหา</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal (No native confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 id="confirmTitle" class="font-bold text-slate-900">ยืนยันการลบข้อมูล</h3>
+                <p id="confirmMessage" class="text-xs text-slate-500 mt-1">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex-1">ยกเลิก</button>
+                <button id="confirmActionBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition flex-1">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm">
+            <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">บันทึกเรียบร้อย</span>
+        </div>
+    </div>
+
+    <script>
+        // ===========================
+        // 1. State & Storage Management
+        // ===========================
+        const STORAGE_KEY = 'daily_tracker_app_data_v1';
+        let appState = {
+            tasks: [],
+            issues: []
+        };
+        let currentTab = 'tasks';
+        let confirmCallback = null;
+
+        // Helper: Format Date YYYY-MM-DD in local timezone
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        // Load data from localStorage or seed starter data
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+                    appState.issues = Array.isArray(parsed.issues) ? parsed.issues : [];
+                } else {
+                    seedInitialData();
+                }
+            } catch (e) {
+                console.error('Failed to load data:', e);
+                seedInitialData();
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('ไม่สามารถบันทึกข้อมูลได้ พื้นที่อาจเต็ม', 'error');
+            }
+        }
+
+        // Starter example data for first-time users
+        function seedInitialData() {
+            const today = getTodayStr();
+            appState = {
+                tasks: [
+                    {
+                        id: 't_1',
+                        title: 'ตรวจสอบรายการงานประจำวันและจัดลำดับความสำคัญ',
+                        description: 'เช็กอีเมลและข้อความจากทีมในช่วงเช้า',
+                        date: today,
+                        priority: 'high',
+                        category: 'วางแผน',
+                        status: 'done',
+                        progress: 100
+                    },
+                    {
+                        id: 't_2',
+                        title: 'จัดทำรายงานสรุปความคืบหน้าโครงการ',
+                        description: 'รวบรวมข้อมูลตัวเลขจากแผนกต่างๆ มาใส่ในสไลด์',
+                        date: today,
+                        priority: 'high',
+                        category: 'รายงาน',
+                        status: 'blocked',
+                        progress: 50
+                    },
+                    {
+                        id: 't_3',
+                        title: 'ประสานงานนัดหมายประชุมทีมรอบบ่าย',
+                        description: 'ส่งลิงก์ประชุมและวาระการประชุม',
+                        date: today,
+                        priority: 'medium',
+                        category: 'ประสานงาน',
+                        status: 'doing',
+                        progress: 25
+                    }
+                ],
+                issues: [
+                    {
+                        id: 'i_1',
+                        taskId: 't_2',
+                        title: 'ยังไม่ได้รับไฟล์ยอดล่าสุดจากฝ่ายบัญชี',
+                        actionPlan: 'โทรติดตามภายในเวลา 11:30 น.',
+                        severity: 'critical',
+                        status: 'open',
+                        loggedDate: today
+                    }
+                ]
+            };
+            saveData();
+        }
+
+        // ===========================
+        // 2. Date & Navigation Controls
+        // ===========================
+        function changeDate(days) {
+            const input = document.getElementById('selectedDate');
+            const dt = new Date(input.value || getTodayStr());
+            dt.setDate(dt.getDate() + days);
+            const offset = dt.getTimezoneOffset() * 60000;
+            input.value = new Date(dt - offset).toISOString().split('T')[0];
+            renderApp();
+        }
+
+        function goToToday() {
+            document.getElementById('selectedDate').value = getTodayStr();
+            renderApp();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabTasks = document.getElementById('tabTasks');
+            const tabKanban = document.getElementById('tabKanban');
+            const tabIssues = document.getElementById('tabIssues');
+            const viewTasks = document.getElementById('viewTasks');
+            const viewKanban = document.getElementById('viewKanban');
+            const viewIssues = document.getElementById('viewIssues');
+            const taskFilters = document.getElementById('taskFilters');
+
+            const activeCls = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition bg-white text-slate-900 shadow-sm inline-flex items-center gap-1.5';
+            const inactiveCls = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5';
+
+            tabTasks.className = tab === 'tasks' ? activeCls : inactiveCls;
+            tabKanban.className = tab === 'kanban' ? activeCls : inactiveCls;
+            tabIssues.className = tab === 'issues' ? activeCls : inactiveCls;
+
+            viewTasks.classList.toggle('hidden', tab !== 'tasks');
+            viewKanban.classList.toggle('hidden', tab !== 'kanban');
+            viewIssues.classList.toggle('hidden', tab !== 'issues');
+            taskFilters.classList.toggle('hidden', tab === 'issues');
+            document.getElementById('filterStatus').classList.toggle('hidden', tab === 'kanban');
+
+            renderApp();
+        }
+
+        // Rollover unfinished tasks from any earlier date to selected date
+        function rolloverPendingTasks() {
+            const targetDate = document.getElementById('selectedDate').value;
+            let movedCount = 0;
+            appState.tasks.forEach(t => {
+                if (t.date < targetDate && t.status !== 'done') {
+                    t.date = targetDate;
+                    movedCount++;
+                }
+            });
+            if (movedCount > 0) {
+                saveData();
+                renderApp();
+                showToast(`ดึงงานค้างจำนวน ${movedCount} รายการมาวันนี้เรียบร้อย`);
+            } else {
+                showToast('ไม่มีงานค้างจากวันก่อนหน้า', 'info');
+            }
+        }
+
+        // ===========================
+        // 3. Rendering Functions
+        // ===========================
+        function renderApp() {
+            const selectedDate = document.getElementById('selectedDate').value;
+            const filterStatus = document.getElementById('filterStatus').value;
+            const filterPriority = document.getElementById('filterPriority').value;
+
+            const dayTasks = appState.tasks.filter(t => t.date === selectedDate);
+
+            // Calculate KPI stats for selected date
+            const total = dayTasks.length;
+            const done = dayTasks.filter(t => t.status === 'done').length;
+            const blocked = dayTasks.filter(t => t.status === 'blocked').length;
+            const avgProgress = total > 0
+                ? Math.round(dayTasks.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) / total)
+                : 0;
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statDone').innerText = done;
+            document.getElementById('statBlocked').innerText = blocked;
+            document.getElementById('statProgressText').innerText = avgProgress + '%';
+            document.getElementById('statProgressBar').style.width = avgProgress + '%';
+
+            // Update Open Issues Badge
+            const openIssuesCount = appState.issues.filter(i => i.status === 'open').length;
+            const badge = document.getElementById('openIssuesBadge');
+            if (openIssuesCount > 0) {
+                badge.innerText = openIssuesCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // Filter tasks for display
+            let filteredTasks = dayTasks.filter(t => {
+                if (filterStatus !== 'all' && t.status !== filterStatus) return false;
+                if (filterPriority !== 'all' && t.priority !== filterPriority) return false;
+                return true;
+            });
+
+            // Sort: Blocked first -> High priority -> Todo/Doing -> Done
+            const statusOrder = { blocked: 0, doing: 1, todo: 2, done: 3 };
+            const prioOrder = { high: 0, medium: 1, low: 2 };
+            filteredTasks.sort((a, b) => {
+                if (statusOrder[a.status] !== statusOrder[b.status]) {
+                    return statusOrder[a.status] - statusOrder[b.status];
+                }
+                return prioOrder[a.priority] - prioOrder[b.priority];
+            });
+
+            renderTasksList(filteredTasks);
+            renderKanbanBoard(dayTasks, filterPriority);
+            renderIssuesTable();
+            lucide.createIcons();
+        }
+
+        // ===========================
+        // Kanban Board Render & Drag-Drop
+        // ===========================
+        function renderKanbanBoard(dayTasks, filterPriority) {
+            const cols = {
+                todo: document.getElementById('kbColTodo'),
+                doing: document.getElementById('kbColDoing'),
+                blocked: document.getElementById('kbColBlocked'),
+                done: document.getElementById('kbColDone')
+            };
+            const counts = { todo: 0, doing: 0, blocked: 0, done: 0 };
+
+            Object.values(cols).forEach(el => { if (el) el.innerHTML = ''; });
+
+            const prioBadges = {
+                high: '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-rose-50 text-rose-700 border border-rose-200">ด่วนมาก</span>',
+                medium: '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-50 text-amber-700 border border-amber-200">ปานกลาง</span>',
+                low: '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-600">ทั่วไป</span>'
+            };
+
+            const tasksToRender = dayTasks.filter(t => filterPriority === 'all' || t.priority === filterPriority);
+
+            tasksToRender.forEach(task => {
+                const st = cols[task.status] ? task.status : 'todo';
+                counts[st]++;
+                const openIssuesCount = appState.issues.filter(i => i.taskId === task.id && i.status === 'open').length;
+
+                const cardHtml = `
+                    <div draggable="true" ondragstart="handleDragStart(event, '${task.id}')"
+                        class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm hover:shadow-md transition cursor-grab active:cursor-grabbing space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1">
+                                ${prioBadges[task.priority]}
+                                ${task.category ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-indigo-50 text-indigo-700">${escapeHtml(task.category)}</span>` : ''}
+                            </div>
+                            <button onclick="editTask('${task.id}')" class="text-slate-400 hover:text-brand-600 p-0.5" title="แก้ไข">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm font-semibold ${task.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'} leading-snug">
+                            ${escapeHtml(task.title)}
+                        </p>
+                        ${openIssuesCount > 0 ? `
+                            <div class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 flex items-center gap-1 font-medium">
+                                <i data-lucide="alert-circle" class="w-3 h-3 shrink-0"></i>
+                                <span>ติดปัญหา ${openIssuesCount} เรื่อง</span>
+                            </div>
+                        ` : ''}
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[11px] text-slate-500">
+                                <span>ความคืบหน้า</span>
+                                <span class="font-bold text-slate-700">${task.progress}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="h-1.5 rounded-full transition-all ${task.status === 'done' ? 'bg-emerald-500' : task.status === 'blocked' ? 'bg-rose-500' : 'bg-brand-600'}"
+                                    style="width: ${task.progress}%"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                            <button onclick="openIssueModal('${task.id}')" class="text-[11px] text-rose-600 hover:text-rose-700 font-medium inline-flex items-center gap-1">
+                                <i data-lucide="alert-triangle" class="w-3 h-3"></i>แจ้งปัญหา
+                            </button>
+                            <div class="flex items-center gap-1">
+                                ${task.status !== 'done' ? `<button onclick="moveTaskStatus('${task.id}', 'done')" class="text-[11px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium">เสร็จ</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                cols[st].insertAdjacentHTML('beforeend', cardHtml);
+            });
+
+            document.getElementById('kbCountTodo').innerText = counts.todo;
+            document.getElementById('kbCountDoing').innerText = counts.doing;
+            document.getElementById('kbCountBlocked').innerText = counts.blocked;
+            document.getElementById('kbCountDone').innerText = counts.done;
+        }
+
+        function handleDragStart(event, taskId) {
+            event.dataTransfer.setData('text/plain', taskId);
+        }
+
+        function allowDrop(event) {
+            event.preventDefault();
+        }
+
+        function handleDrop(event, newStatus) {
+            event.preventDefault();
+            const taskId = event.dataTransfer.getData('text/plain');
+            if (taskId) moveTaskStatus(taskId, newStatus);
+        }
+
+        function moveTaskStatus(taskId, newStatus) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task || task.status === newStatus) return;
+            task.status = newStatus;
+            if (newStatus === 'done') task.progress = 100;
+            else if (newStatus === 'todo' && task.progress === 100) task.progress = 0;
+            else if (newStatus === 'doing' && task.progress === 100) task.progress = 50;
+            saveData();
+            renderApp();
+            showToast('เปลี่ยนสถานะงานเรียบร้อย');
+        }
+
+        function renderTasksList(tasks) {
+            const container = document.getElementById('viewTasks');
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="font-medium text-slate-700">ยังไม่มีรายการงานในวันนี้</p>
+                        <p class="text-xs text-slate-400 mt-1">กดปุ่ม "เพิ่มงาน" ด้านบนขวา หรือดึงงานค้างจากวันก่อนหน้า</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = tasks.map(task => {
+                const openIssues = appState.issues.filter(i => i.taskId === task.id && i.status === 'open');
+                const isDone = task.status === 'done';
+                const isBlocked = task.status === 'blocked';
+
+                const prioBadges = {
+                    high: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-rose-50 text-rose-700 border border-rose-200">ด่วนมาก</span>',
+                    medium: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-50 text-amber-700 border border-amber-200">ปานกลาง</span>',
+                    low: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-600">ทั่วไป</span>'
+                };
+
+                const statusBadges = {
+                    todo: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-700">รอดำเนินการ</span>',
+                    doing: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-blue-50 text-blue-700 border border-blue-200">กำลังทำ</span>',
+                    blocked: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-rose-100 text-rose-700 border border-rose-300 inline-flex items-center gap-1"><i data-lucide="alert-circle" class="w-3 h-3"></i>ติดปัญหา</span>',
+                    done: '<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">เสร็จแล้ว</span>'
+                };
+
+                const borderClass = isBlocked
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : isDone ? 'border-emerald-200 bg-slate-50/60' : 'border-slate-200 bg-white';
+
+                return `
+                <div class="rounded-2xl border ${borderClass} shadow-sm p-4 sm:p-5 transition hover:shadow-md">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 flex-1 min-w-0">
+                            <button onclick="toggleTaskDone('${task.id}')" title="${isDone ? 'เปลี่ยนเป็นกำลังทำ' : 'ทำเสร็จแล้ว'}"
+                                class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-brand-500 text-transparent'}">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                            </button>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    ${statusBadges[task.status]}
+                                    ${prioBadges[task.priority]}
+                                    ${task.category ? `<span class="px-2 py-0.5 text-[11px] rounded-md bg-indigo-50 text-indigo-700">${escapeHtml(task.category)}</span>` : ''}
+                                </div>
+                                <h3 class="text-sm sm:text-base font-semibold ${isDone ? 'line-through text-slate-400' : 'text-slate-900'} break-words">
+                                    ${escapeHtml(task.title)}
+                                </h3>
+                                ${task.description ? `<p class="text-xs sm:text-sm text-slate-500 mt-1 break-words">${escapeHtml(task.description)}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Task Actions -->
+                        <div class="flex items-center gap-1 self-end sm:self-start shrink-0">
+                            <button onclick="openIssueModal('${task.id}')" title="แจ้งปัญหา/อุปสรรค"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                                <span>แจ้งปัญหา</span>
+                            </button>
+                            <button onclick="editTask('${task.id}')" title="แก้ไข"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="confirmDeleteTask('${task.id}')" title="ลบ"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Slider Bar -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex items-center gap-3 flex-1">
+                            <span class="text-xs font-medium text-slate-500 shrink-0">ความคืบหน้า:</span>
+                            <input type="range" min="0" max="100" step="5" value="${task.progress}"
+                                onchange="updateTaskProgress('${task.id}', this.value)"
+                                class="flex-1">
+                            <span class="text-xs font-bold ${isDone ? 'text-emerald-600' : 'text-brand-600'} w-10 text-right">${task.progress}%</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                            <button onclick="quickAddProgress('${task.id}', 25)" class="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition">+25%</button>
+                            <button onclick="updateTaskProgress('${task.id}', 100)" class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition">100%</button>
+                        </div>
+                    </div>
+
+                    <!-- Linked Open Issues Box -->
+                    ${openIssues.length > 0 ? `
+                        <div class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+                            <p class="text-[11px] font-bold text-rose-700 uppercase tracking-wide flex items-center gap-1">
+                                <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                                ปัญหาที่กำลังติดตาม (${openIssues.length})
+                            </p>
+                            ${openIssues.map(issue => `
+                                <div class="flex items-start justify-between gap-2 bg-white p-2.5 rounded-lg border border-rose-100">
+                                    <div class="text-xs">
+                                        <p class="font-semibold text-slate-800">${escapeHtml(issue.title)}</p>
+                                        ${issue.actionPlan ? `<p class="text-slate-500 mt-0.5">แนวทางแก้: ${escapeHtml(issue.actionPlan)}</p>` : ''}
+                                    </div>
+                                    <button onclick="resolveIssue('${issue.id}')"
+                                        class="shrink-0 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                                        แก้ไขแล้ว
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                `;
+            }).join('');
+        }
+
+        function renderIssuesTable() {
+            const tbody = document.getElementById('issuesTableBody');
+            if (appState.issues.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-400 text-sm">
+                            ยังไม่มีการบันทึกปัญหาในระบบ
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Sort open issues first, then newest
+            const sorted = [...appState.issues].sort((a, b) => {
+                if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+                return b.loggedDate.localeCompare(a.loggedDate);
+            });
+
+            tbody.innerHTML = sorted.map(issue => {
+                const task = appState.tasks.find(t => t.id === issue.taskId);
+                const isOpen = issue.status === 'open';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            ${isOpen
+                                ? '<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-rose-100 text-rose-700">ยังไม่จบ</span>'
+                                : '<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-700">แก้ไขแล้ว</span>'}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="font-medium text-slate-800">${escapeHtml(issue.title)}</p>
+                            ${issue.severity === 'critical' ? '<span class="text-[10px] text-rose-600 font-semibold">วิกฤต</span>' : ''}
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">
+                            ${task ? escapeHtml(task.title) : '<span class="text-slate-400 italic">งานถูกลบแล้ว</span>'}
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">${escapeHtml(issue.actionPlan || '-')}</td>
+                        <td class="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">${issue.loggedDate}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            ${isOpen
+                                ? `<button onclick="resolveIssue('${issue.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">ปิดปัญหา</button>`
+                                : `<button onclick="reopenIssue('${issue.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">เปิดใหม่</button>`}
+                            <button onclick="deleteIssue('${issue.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบ">
+                                <i data-lucide="trash-2" class="w-4 h-4 inline"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ===========================
+        // 4. Task CRUD Operations
+        // ===========================
+        function openTaskModal() {
+            document.getElementById('taskModalTitle').innerText = 'เพิ่มงานใหม่';
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskId').value = '';
+            document.getElementById('taskDate').value = document.getElementById('selectedDate').value;
+            document.getElementById('taskProgress').value = 0;
+            document.getElementById('taskProgressLabel').innerText = '0%';
+            const modal = document.getElementById('taskModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTaskModal() {
+            const modal = document.getElementById('taskModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function editTask(id) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (!task) return;
+            document.getElementById('taskModalTitle').innerText = 'แก้ไขงาน';
+            document.getElementById('taskId').value = task.id;
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskDesc').value = task.description || '';
+            document.getElementById('taskDate').value = task.date;
+            document.getElementById('taskPriority').value = task.priority;
+            document.getElementById('taskStatus').value = task.status;
+            document.getElementById('taskCategory').value = task.category || '';
+            document.getElementById('taskProgress').value = task.progress;
+            document.getElementById('taskProgressLabel').innerText = task.progress + '%';
+            const modal = document.getElementById('taskModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('taskId').value;
+            const status = document.getElementById('taskStatus').value;
+            let progress = Number(document.getElementById('taskProgress').value);
+            if (status === 'done') progress = 100;
+
+            const payload = {
+                title: document.getElementById('taskTitle').value.trim(),
+                description: document.getElementById('taskDesc').value.trim(),
+                date: document.getElementById('taskDate').value,
+                priority: document.getElementById('taskPriority').value,
+                status: status,
+                category: document.getElementById('taskCategory').value.trim(),
+                progress: progress
+            };
+
+            if (id) {
+                const idx = appState.tasks.findIndex(t => t.id === id);
+                if (idx !== -1) appState.tasks[idx] = { ...appState.tasks[idx], ...payload };
+                showToast('อัปเดตงานเรียบร้อย');
+            } else {
+                appState.tasks.push({ id: 't_' + Date.now(), ...payload });
+                showToast('เพิ่มงานใหม่เรียบร้อย');
+            }
+
+            saveData();
+            closeTaskModal();
+            renderApp();
+        }
+
+        function toggleTaskDone(id) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (!task) return;
+            if (task.status === 'done') {
+                task.status = 'doing';
+                if (task.progress === 100) task.progress = 50;
+            } else {
+                task.status = 'done';
+                task.progress = 100;
+            }
+            saveData();
+            renderApp();
+        }
+
+        function updateTaskProgress(id, value) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (!task) return;
+            const num = Math.min(100, Math.max(0, Number(value)));
+            task.progress = num;
+            if (num === 100) {
+                task.status = 'done';
+            } else if (num > 0 && task.status === 'todo') {
+                task.status = 'doing';
+            } else if (num < 100 && task.status === 'done') {
+                task.status = 'doing';
+            }
+            saveData();
+            renderApp();
+        }
+
+        function quickAddProgress(id, delta) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (!task) return;
+            updateTaskProgress(id, task.progress + delta);
+        }
+
+        function confirmDeleteTask(id) {
+            showConfirm('ลบรายการงานนี้?', 'ปัญหาที่ผูกอยู่กับงานนี้จะยังอยู่ในหน้า Issue Log', () => {
+                appState.tasks = appState.tasks.filter(t => t.id !== id);
+                saveData();
+                renderApp();
+                showToast('ลบงานเรียบร้อย');
+            });
+        }
+
+        // ===========================
+        // 5. Issue CRUD & Auto-Linkage
+        // ===========================
+        function openIssueModal(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            document.getElementById('issueForm').reset();
+            document.getElementById('issueTaskId').value = taskId;
+            document.getElementById('issueTaskName').innerText = task.title;
+            const modal = document.getElementById('issueModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeIssueModal() {
+            const modal = document.getElementById('issueModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveIssue(e) {
+            e.preventDefault();
+            const taskId = document.getElementById('issueTaskId').value;
+            const issue = {
+                id: 'i_' + Date.now(),
+                taskId: taskId,
+                title: document.getElementById('issueTitle').value.trim(),
+                actionPlan: document.getElementById('issueAction').value.trim(),
+                severity: document.getElementById('issueSeverity').value,
+                status: 'open',
+                loggedDate: document.getElementById('selectedDate').value || getTodayStr()
+            };
+            appState.issues.push(issue);
+
+            // Auto-Linkage: Mark task as blocked
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (task && task.status !== 'done') {
+                task.status = 'blocked';
+            }
+
+            saveData();
+            closeIssueModal();
+            renderApp();
+            showToast('บันทึกปัญหาและเปลี่ยนสถานะงานเป็น "ติดปัญหา" แล้ว');
+        }
+
+        function resolveIssue(issueId) {
+            const issue = appState.issues.find(i => i.id === issueId);
+            if (!issue) return;
+            issue.status = 'resolved';
+
+            // Auto-Linkage: If no other open issues for this task, return to 'doing'
+            const remainingOpen = appState.issues.filter(i => i.taskId === issue.taskId && i.status === 'open');
+            const task = appState.tasks.find(t => t.id === issue.taskId);
+            if (task && task.status === 'blocked' && remainingOpen.length === 0) {
+                task.status = 'doing';
+            }
+
+            saveData();
+            renderApp();
+            showToast('ปิดปัญหาเรียบร้อย งานพร้อมดำเนินการต่อ');
+        }
+
+        function reopenIssue(issueId) {
+            const issue = appState.issues.find(i => i.id === issueId);
+            if (!issue) return;
+            issue.status = 'open';
+            const task = appState.tasks.find(t => t.id === issue.taskId);
+            if (task && task.status !== 'done') task.status = 'blocked';
+            saveData();
+            renderApp();
+        }
+
+        function deleteIssue(issueId) {
+            showConfirm('ลบบันทึกปัญหานี้?', 'คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลปัญหานี้', () => {
+                appState.issues = appState.issues.filter(i => i.id !== issueId);
+                saveData();
+                renderApp();
+                showToast('ลบปัญหาเรียบร้อย');
+            });
+        }
+
+        // ===========================
+        // 6. Export / Import & Daily Summary
+        // ===========================
+        function exportData() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `daily-tracker-backup-${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อย');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.tasks) && Array.isArray(parsed.issues)) {
+                        appState = parsed;
+                        saveData();
+                        renderApp();
+                        showToast('นำเข้าข้อมูลสำเร็จ!');
+                    } else {
+                        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+                    }
+                } catch (err) {
+                    showToast('อ่านไฟล์ไม่สำเร็จ กรุณาตรวจสอบไฟล์', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function copyDailySummary() {
+            const date = document.getElementById('selectedDate').value;
+            const dayTasks = appState.tasks.filter(t => t.date === date);
+            const doneTasks = dayTasks.filter(t => t.status === 'done');
+            const pendingTasks = dayTasks.filter(t => t.status !== 'done');
+            const openIssues = appState.issues.filter(i => i.status === 'open');
+
+            let text = `สรุปงานประจำวันที่ ${date}\n`;
+            text += `------------------------\n`;
+            text += `ภาพรวม: เสร็จแล้ว ${doneTasks.length}/${dayTasks.length} งาน\n\n`;
+
+            if (doneTasks.length > 0) {
+                text += `[เสร็จสมบูรณ์]\n`;
+                doneTasks.forEach(t => text += `- ${t.title}\n`);
+                text += `\n`;
+            }
+
+            if (pendingTasks.length > 0) {
+                text += `[อยู่ระหว่างดำเนินการ / ค้าง]\n`;
+                pendingTasks.forEach(t => text += `- ${t.title} (${t.progress}%)\n`);
+                text += `\n`;
+            }
+
+            if (openIssues.length > 0) {
+                text += `[ปัญหาที่ต้องติดตาม]\n`;
+                openIssues.forEach(i => {
+                    text += `! ${i.title}`;
+                    if (i.actionPlan) text += ` -> แนวทาง: ${i.actionPlan}`;
+                    text += `\n`;
+                });
+            }
+
+            // Copy using fallback execCommand for iFrame compatibility
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกสรุปรายงานประจำวันแล้ว!');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกได้อัตโนมัติ', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ===========================
+        // 7. UI Helpers (Toast, Confirm, Escape)
+        // ===========================
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmMessage').innerText = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            toastMsg.innerText = msg;
+
+            if (type === 'error') {
+                toastIcon.className = 'w-4 h-4 text-rose-400';
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+            } else if (type === 'info') {
+                toastIcon.className = 'w-4 h-4 text-blue-400';
+                toastIcon.setAttribute('data-lucide', 'info');
+            } else {
+                toastIcon.className = 'w-4 h-4 text-emerald-400';
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Initialize App on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('selectedDate').value = getTodayStr();
+            loadData();
+            renderApp();
+        });
+    </script>
+</body>
+</html>
